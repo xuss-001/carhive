@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
 import { SelectCar } from "@/db/schema"
-import { addDays, format, isBefore } from "date-fns"
+import { addDays, format } from "date-fns"
 import { DateRange } from "react-day-picker"
 
 import { SearchParams } from "@/lib/types"
@@ -14,7 +14,9 @@ import {
   calculatePriceBreakdown,
   formatDateToParam,
   parseDateFromParam,
+  validateDateRange,
 } from "@/lib/utils"
+import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Calendar } from "@/components/ui/calendar"
 import {
@@ -39,21 +41,10 @@ export function ReserveCard({ car }: ReserveCardProps) {
     const checkinDate = checkinParam ? parseDateFromParam(checkinParam) : undefined
     const checkoutDate = checkoutParam ? parseDateFromParam(checkoutParam) : undefined
 
-    if (checkinDate && checkoutDate) {
-      // Ensure check-in date is before the check-out date
-      if (isBefore(checkinDate, checkoutDate)) {
-        setDate({ from: checkinDate, to: checkoutDate })
-      } else {
-        setDate(undefined)
-      }
-    } else if (checkinDate || checkoutDate) {
-      // Set date if only one is provided
-      setDate({
-        from: checkinDate,
-        to: checkoutDate,
-      })
+    if (checkinDate || checkoutDate) {
+      setDate({ from: checkinDate, to: checkoutDate })
     } else {
-      setDate(undefined) // No valid dates provided, reset date
+      setDate(undefined)
     }
 
     return () => {
@@ -61,17 +52,22 @@ export function ReserveCard({ car }: ReserveCardProps) {
     }
   }, [searchParams])
 
+  const dateValidation = useMemo(
+    () => validateDateRange(date?.from, date?.to),
+    [date?.from, date?.to]
+  )
+
   const priceBreakdown = useMemo(() => {
-    if (date?.from && date?.to) {
+    if (dateValidation === "ok") {
       return calculatePriceBreakdown(
         Number(car.pricePerDay),
         car.currency,
-        date.from,
-        date.to
+        date!.from!,
+        date!.to!
       )
     }
     return null
-  }, [date, car.pricePerDay, car.currency])
+  }, [dateValidation, date, car.pricePerDay, car.currency])
 
   const handleClick = () => {
     const newParams = new URLSearchParams(searchParams.toString())
@@ -98,6 +94,24 @@ export function ReserveCard({ car }: ReserveCardProps) {
               Total before taxes
             </span>
           </>
+        ) : dateValidation === "inverted" ? (
+          <div>
+            <span className="block text-xl font-medium">
+              Check-in date must be before check-out
+            </span>
+            <span className="text-[14px] text-neutral-600">
+              Please select valid dates
+            </span>
+          </div>
+        ) : dateValidation === "same-day" ? (
+          <div>
+            <span className="block text-xl font-medium">
+              Minimum 1 day rental
+            </span>
+            <span className="text-[14px] text-neutral-600">
+              Check-out must be after check-in date
+            </span>
+          </div>
         ) : (
           <span className="text-xl font-medium">Add dates for prices</span>
         )}
@@ -110,7 +124,10 @@ export function ReserveCard({ car }: ReserveCardProps) {
                   variant={"outline"}
                   className={cn(
                     "h-auto w-full justify-start border-neutral-400 p-0 text-left font-normal",
-                    !date && "text-muted-foreground"
+                    !date && "text-muted-foreground",
+                    (dateValidation === "inverted" ||
+                      dateValidation === "same-day") &&
+                      "border-red-500 focus-visible:ring-red-500"
                   )}
                 >
                   <div className="grid w-full grid-cols-2">
@@ -155,17 +172,35 @@ export function ReserveCard({ car }: ReserveCardProps) {
             </Popover>
           </div>
         </div>
+        {dateValidation === "inverted" && (
+          <div className="pt-4">
+            <Alert variant="destructive">
+              <AlertDescription>
+                Your check-in date is after your check-out date. Please adjust your dates.
+              </AlertDescription>
+            </Alert>
+          </div>
+        )}
+        {dateValidation === "same-day" && (
+          <div className="pt-4">
+            <Alert variant="destructive">
+              <AlertDescription>
+                The minimum rental period is 1 day. Please select a later check-out date.
+              </AlertDescription>
+            </Alert>
+          </div>
+        )}
         <div className="pt-6">
           <Button
             size={"lg"}
             className="w-full text-[15px]"
-            disabled={date?.from === undefined || date?.to === undefined}
+            disabled={dateValidation !== "ok"}
             onClick={handleClick}
           >
             Reserve
           </Button>
         </div>
-        {date?.from !== undefined && date?.to !== undefined && (
+        {dateValidation === "ok" && (
           <div className="pt-4">
             <p className="text-center text-sm text-neutral-600">
               You won&apos;t be charged yet

@@ -82,6 +82,38 @@ export function parseDateFromParam(value: string): Date {
   return new Date(y, m - 1, d)
 }
 
+export function isSameDay(a: Date, b: Date): boolean {
+  return (
+    a.getFullYear() === b.getFullYear() &&
+    a.getMonth() === b.getMonth() &&
+    a.getDate() === b.getDate()
+  )
+}
+
+export function isDateBeforeOrSame(a: Date, b: Date): boolean {
+  const ay = a.getFullYear()
+  const am = a.getMonth()
+  const ad = a.getDate()
+  const by = b.getFullYear()
+  const bm = b.getMonth()
+  const bd = b.getDate()
+  return (
+    ay < by ||
+    (ay === by && am < bm) ||
+    (ay === by && am === bm && ad <= bd)
+  )
+}
+
+export function validateDateRange(
+  checkin: Date | undefined,
+  checkout: Date | undefined
+): "ok" | "missing" | "same-day" | "inverted" {
+  if (!checkin || !checkout) return "missing"
+  if (isSameDay(checkin, checkout)) return "same-day"
+  if (!isDateBeforeOrSame(checkin, checkout)) return "inverted"
+  return "ok"
+}
+
 export function calculateRentalDays(checkin: Date, checkout: Date): number {
   const start = Date.UTC(checkin.getFullYear(), checkin.getMonth(), checkin.getDate())
   const end = Date.UTC(checkout.getFullYear(), checkout.getMonth(), checkout.getDate())

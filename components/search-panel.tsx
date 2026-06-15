@@ -1,9 +1,9 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
 import { SelectLocation } from "@/db/schema"
-import { addDays, format, isBefore } from "date-fns"
+import { addDays, format } from "date-fns"
 
 import { SearchParams } from "@/lib/types"
 import { Button } from "@/components/ui/button"
@@ -22,11 +22,18 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover"
 import { Separator } from "@/components/ui/separator"
+import { Alert, AlertDescription } from "@/components/ui/alert"
 import { CheckIcon } from "@/components/icons/check"
 import { SearchIcon } from "@/components/icons/search"
 import { SelectorIcon } from "@/components/icons/selector"
 
-import { cn, constructUrlWithParams, formatDateToParam, parseDateFromParam } from "../lib/utils"
+import {
+  cn,
+  constructUrlWithParams,
+  formatDateToParam,
+  parseDateFromParam,
+  validateDateRange,
+} from "../lib/utils"
 
 export function SearchPanel({ locations }: { locations: SelectLocation[] }) {
   const { push } = useRouter()
@@ -48,17 +55,8 @@ export function SearchPanel({ locations }: { locations: SelectLocation[] }) {
     const checkInDate = checkinParam ? parseDateFromParam(checkinParam) : undefined
     const checkOutDate = checkoutParam ? parseDateFromParam(checkoutParam) : undefined
 
-    if (checkInDate && checkOutDate) {
-      // Only set the dates if the check-in date is before the check-out date
-      if (isBefore(checkInDate, checkOutDate)) {
-        setCheckInDate(checkInDate)
-        setCheckOutDate(checkOutDate)
-      }
-    } else {
-      // Set individual dates if they exist
-      if (checkInDate) setCheckInDate(checkInDate)
-      if (checkOutDate) setCheckOutDate(checkOutDate)
-    }
+    if (checkInDate) setCheckInDate(checkInDate)
+    if (checkOutDate) setCheckOutDate(checkOutDate)
 
     return () => {
       setLocation("")
@@ -67,10 +65,15 @@ export function SearchPanel({ locations }: { locations: SelectLocation[] }) {
     }
   }, [searchParams])
 
+  const dateValidation = useMemo(
+    () => validateDateRange(checkInDate, checkOutDate),
+    [checkInDate, checkOutDate]
+  )
+
   function submitForm(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
 
-    if (!location && !checkInDate && !checkOutDate) {
+    if (!location && dateValidation !== "ok") {
       return
     }
 
@@ -91,10 +94,15 @@ export function SearchPanel({ locations }: { locations: SelectLocation[] }) {
     }
 
     const checkinParam = formatDateToParam(checkInDate)
-    if (checkinParam) newParams.set(SearchParams.CHECKIN, checkinParam)
+    if (checkinParam && dateValidation !== "inverted" && dateValidation !== "same-day")
+      newParams.set(SearchParams.CHECKIN, checkinParam)
 
     const checkoutParam = formatDateToParam(checkOutDate)
-    if (checkoutParam)
+    if (
+      checkoutParam &&
+      dateValidation !== "inverted" &&
+      dateValidation !== "same-day"
+    )
       newParams.set(SearchParams.CHECKOUT, checkoutParam)
 
     push(constructUrlWithParams("/cars", newParams))
@@ -186,7 +194,12 @@ export function SearchPanel({ locations }: { locations: SelectLocation[] }) {
                   <PopoverTrigger asChild>
                     <Button
                       variant={"ghost"}
-                      className="size-full flex-col overflow-hidden rounded-full border-none px-5 py-0 focus-visible:z-10"
+                      className={cn(
+                        "size-full flex-col overflow-hidden rounded-full border-none px-5 py-0 focus-visible:z-10",
+                        (dateValidation === "inverted" ||
+                          dateValidation === "same-day") &&
+                          "text-red-600"
+                      )}
                     >
                       <div className="flex size-full flex-col items-start justify-center truncate">
                         <div className="text-[13px] font-bold">Check in</div>
@@ -220,7 +233,12 @@ export function SearchPanel({ locations }: { locations: SelectLocation[] }) {
                   <PopoverTrigger asChild>
                     <Button
                       variant={"ghost"}
-                      className="size-full flex-col overflow-hidden rounded-full border-none py-0 pl-5 pr-16 focus-visible:z-10"
+                      className={cn(
+                        "size-full flex-col overflow-hidden rounded-full border-none py-0 pl-5 pr-16 focus-visible:z-10",
+                        (dateValidation === "inverted" ||
+                          dateValidation === "same-day") &&
+                          "text-red-600"
+                      )}
                     >
                       <div className="flex size-full flex-col items-start justify-center truncate">
                         <div className="text-[13px] font-bold">Check out</div>
@@ -252,7 +270,12 @@ export function SearchPanel({ locations }: { locations: SelectLocation[] }) {
           <div className="absolute right-2 z-20">
             <Button
               type="submit"
-              className="flex size-[calc(var(--search-panel-height)_-_1.25rem)] shrink-0 items-center justify-center rounded-full bg-black text-white"
+              disabled={
+                (!location && dateValidation !== "ok") ||
+                dateValidation === "inverted" ||
+                dateValidation === "same-day"
+              }
+              className="flex size-[calc(var(--search-panel-height)_-_1.25rem)] shrink-0 items-center justify-center rounded-full bg-black text-white disabled:opacity-50"
             >
               <span className="sr-only">Search</span>
               <SearchIcon className="size-[calc((var(--search-panel-height)_-_1.25rem)/2.66)] shrink-0 [stroke-width:3px]" />
@@ -260,6 +283,17 @@ export function SearchPanel({ locations }: { locations: SelectLocation[] }) {
           </div>
         </div>
       </div>
+      {(dateValidation === "inverted" || dateValidation === "same-day") && (
+        <div className="mt-3">
+          <Alert variant="destructive">
+            <AlertDescription>
+              {dateValidation === "inverted"
+                ? "Your check-in date is after your check-out date. Please adjust your dates."
+                : "The minimum rental period is 1 day. Please select a later check-out date."}
+            </AlertDescription>
+          </Alert>
+        </div>
+      )}
     </form>
   )
 }

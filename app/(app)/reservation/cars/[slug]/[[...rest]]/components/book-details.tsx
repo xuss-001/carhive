@@ -3,6 +3,7 @@
 import { useEffect, useState, useCallback } from "react"
 import Link from "next/link"
 import { formatDateRangeForDisplay } from "@/lib/dates"
+import { cn } from "@/lib/utils"
 import { checkCarAvailability } from "@/actions/bookings"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
@@ -32,29 +33,33 @@ export function BookDetails({
     initialAvailable ? "available" : "unavailable"
   )
   const [message, setMessage] = useState<string>("")
-  const [lastChecked, setLastChecked] = useState<Date>(new Date())
+  const [lastChecked, setLastChecked] = useState<Date | null>(null)
 
   if (!checkinDate || !checkoutDate) {
     throw new Error("Both check-in and check-out dates must be provided.")
   }
 
-  const checkAvailability = useCallback(async () => {
-    setStatus("checking")
+  const checkinStr = checkinDate.toISOString()
+  const checkoutStr = checkoutDate.toISOString()
 
-    const result = await checkCarAvailability(
-      carId,
-      checkinDate.toISOString(),
-      checkoutDate.toISOString()
-    )
+  const checkAvailability = useCallback(
+    async (showCheckingState = true) => {
+      if (showCheckingState) {
+        setStatus("checking")
+      }
 
-    setStatus(result.available ? "available" : "unavailable")
-    setMessage(result.message || "")
-    setLastChecked(new Date())
-  }, [carId, checkinDate, checkoutDate])
+      const result = await checkCarAvailability(carId, checkinStr, checkoutStr)
+
+      setStatus(result.available ? "available" : "unavailable")
+      setMessage(result.message || "")
+      setLastChecked(new Date())
+    },
+    [carId, checkinStr, checkoutStr]
+  )
 
   useEffect(() => {
     const interval = setInterval(() => {
-      checkAvailability()
+      checkAvailability(true)
     }, 30000)
 
     return () => clearInterval(interval)
@@ -64,24 +69,26 @@ export function BookDetails({
     switch (status) {
       case "checking":
         return (
-          <div className="flex items-center gap-2 text-amber-700 bg-amber-50 px-3 py-2 rounded-lg">
+          <div className="flex items-center gap-2 text-amber-700 bg-amber-50 px-3 py-2 rounded-lg transition-all duration-300">
             <RefreshCwIcon className="size-4 animate-spin" />
             <span className="text-sm font-medium">正在检查可用性...</span>
           </div>
         )
       case "available":
         return (
-          <div className="flex items-center gap-2 text-emerald-700 bg-emerald-50 px-3 py-2 rounded-lg">
+          <div className="flex items-center gap-2 text-emerald-700 bg-emerald-50 px-3 py-2 rounded-lg transition-all duration-300">
             <CircleCheckIcon className="size-4" />
             <span className="text-sm font-medium">车辆可用</span>
-            <span className="text-xs text-emerald-600">
-              (最后检查: {lastChecked.toLocaleTimeString()})
-            </span>
+            {lastChecked && (
+              <span className="text-xs text-emerald-600">
+                (最后检查: {lastChecked.toLocaleTimeString()})
+              </span>
+            )}
           </div>
         )
       case "unavailable":
         return (
-          <div className="flex items-center gap-2 text-red-700 bg-red-50 px-3 py-2 rounded-lg">
+          <div className="flex items-center gap-2 text-red-700 bg-red-50 px-3 py-2 rounded-lg transition-all duration-300">
             <CircleAlertIcon className="size-4" />
             <span className="text-sm font-medium">车辆已被预订</span>
           </div>
@@ -98,16 +105,29 @@ export function BookDetails({
             <strong>Dates</strong>
           </h3>
           <p>
-            {formatDateRangeForDisplay(
-              checkinDate.toISOString(),
-              checkoutDate.toISOString()
-            )}
+            {formatDateRangeForDisplay(checkinStr, checkoutStr)}
           </p>
         </div>
 
-        <div className="pt-2">{getStatusBadge()}</div>
+        <div className="pt-2 min-h-[40px]">
+          <div
+            className={cn(
+              "transition-opacity duration-300 ease-in-out",
+              status ? "opacity-100" : "opacity-0"
+            )}
+          >
+            {getStatusBadge()}
+          </div>
+        </div>
 
-        {status === "unavailable" && (
+        <div
+          className={cn(
+            "transition-all duration-300 ease-in-out overflow-hidden",
+            status === "unavailable"
+              ? "max-h-[300px] opacity-100"
+              : "max-h-0 opacity-0"
+          )}
+        >
           <Alert variant="destructive" className="mt-4">
             <CarIcon className="size-4" />
             <AlertTitle>车辆暂时不可用</AlertTitle>
@@ -117,7 +137,7 @@ export function BookDetails({
                 <Button
                   variant="outline"
                   size="sm"
-                  onClick={checkAvailability}
+                  onClick={() => checkAvailability(true)}
                   disabled={status === "checking"}
                 >
                   <RefreshCwIcon
@@ -140,13 +160,16 @@ export function BookDetails({
               </div>
             </AlertDescription>
           </Alert>
-        )}
+        </div>
 
-        {status === "available" && (
-          <p className="text-xs text-neutral-500 pt-1">
-            系统每30秒自动检查车辆可用性，如有变动会立即通知您。
-          </p>
-        )}
+        <p
+          className={cn(
+            "text-xs text-neutral-500 pt-1 transition-opacity duration-300",
+            status === "available" ? "opacity-100" : "opacity-0"
+          )}
+        >
+          系统每30秒自动检查车辆可用性，如有变动会立即通知您。
+        </p>
       </div>
     </>
   )

@@ -115,10 +115,19 @@ export function validateDateRange(
 }
 
 export function calculateRentalDays(checkin: Date, checkout: Date): number {
+  const status = validateDateRange(checkin, checkout)
+  if (status === "missing") {
+    throw new Error("Both check-in and check-out dates are required")
+  }
+  if (status === "same-day") {
+    throw new Error("Check-in and check-out dates cannot be the same day")
+  }
+  if (status === "inverted") {
+    throw new Error("Check-in date must be before check-out date")
+  }
   const start = Date.UTC(checkin.getFullYear(), checkin.getMonth(), checkin.getDate())
   const end = Date.UTC(checkout.getFullYear(), checkout.getMonth(), checkout.getDate())
-  const days = Math.round((end - start) / 86400000)
-  return days > 0 ? days : 1
+  return Math.round((end - start) / 86400000)
 }
 
 export function calculateSubtotal(pricePerDay: number, days: number): number {

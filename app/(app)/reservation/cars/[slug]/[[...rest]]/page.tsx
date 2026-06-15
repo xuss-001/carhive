@@ -108,6 +108,9 @@ export default async function CarReservationPage({
                   <PaymentDetails
                     amount={subtotal + taxes}
                     currency={currency}
+                    carSlug={params.slug}
+                    checkin={checkin}
+                    checkout={checkout}
                   />
                 </SignedIn>
               </div>
@@ -149,6 +152,9 @@ export default async function CarReservationPage({
                       <PaymentDetails
                         amount={subtotal + taxes}
                         currency={currency}
+                        carSlug={params.slug}
+                        checkin={checkin}
+                        checkout={checkout}
                       />
                     </SignedIn>
                   </div>

@@ -1,5 +1,4 @@
 import { ReadonlyURLSearchParams } from "next/navigation"
-import { differenceInDays, startOfDay } from "date-fns"
 import clsx, { ClassValue } from "clsx"
 import { twMerge } from "tailwind-merge"
 
@@ -17,11 +16,11 @@ export const setCSSVariable = (name: string, value: string): void => {
 
 export const slugify = (str: string): string =>
   str
-    .trim() // Trim leading/trailing whitespace
+    .trim()
     .toLowerCase()
-    .replace(/[^a-z0-9\s-]+/g, "") // Remove non-alphanumeric characters
-    .replace(/\s+/g, "-") // Replace spaces with hyphens
-    .replace(/-+/g, "-") // Replace multiple hyphens with a single one
+    .replace(/[^a-z0-9\s-]+/g, "")
+    .replace(/\s+/g, "-")
+    .replace(/-+/g, "-")
 
 export const constructUrlWithParams = (
   pathname: string,
@@ -71,10 +70,22 @@ export const formatAmountForDisplay = (
   return numberFormat.format(amount)
 }
 
+export function formatDateToParam(date: Date): string {
+  const y = date.getFullYear()
+  const m = String(date.getMonth() + 1).padStart(2, "0")
+  const d = String(date.getDate()).padStart(2, "0")
+  return `${y}-${m}-${d}`
+}
+
+export function parseDateFromParam(value: string): Date {
+  const [y, m, d] = value.split("-").map(Number)
+  return new Date(y, m - 1, d)
+}
+
 export function calculateRentalDays(checkin: Date, checkout: Date): number {
-  const start = startOfDay(checkin)
-  const end = startOfDay(checkout)
-  const days = differenceInDays(end, start)
+  const start = Date.UTC(checkin.getFullYear(), checkin.getMonth(), checkin.getDate())
+  const end = Date.UTC(checkout.getFullYear(), checkout.getMonth(), checkout.getDate())
+  const days = Math.round((end - start) / 86400000)
   return days > 0 ? days : 1
 }
 

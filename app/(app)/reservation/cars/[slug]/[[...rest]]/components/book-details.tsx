@@ -21,8 +21,8 @@ export function BookDetails({
           </h3>
           <p>
             {formatDateRangeForDisplay(
-              checkinDate.toISOString(),
-              checkoutDate.toISOString()
+              checkinDate,
+              checkoutDate
             )}
           </p>
         </div>

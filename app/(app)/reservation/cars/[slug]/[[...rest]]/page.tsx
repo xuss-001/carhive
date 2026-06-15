@@ -4,7 +4,7 @@ import { SignedIn, SignedOut } from "@clerk/nextjs"
 import { isValid } from "date-fns"
 
 import { SearchParams } from "@/lib/types"
-import { calculatePriceBreakdown } from "@/lib/utils"
+import { calculatePriceBreakdown, parseDateFromParam } from "@/lib/utils"
 import { Separator } from "@/components/ui/separator"
 import { ChevronLeftIcon } from "@/components/icons/chevron-left"
 import { LogoLink } from "@/components/logoLink"
@@ -41,12 +41,12 @@ export default async function CarReservationPage({
   }
 
   // Validate date fields
-  if (!isValid(new Date(checkin)) || !isValid(new Date(checkout))) {
+  const checkinDate = parseDateFromParam(checkin)
+  const checkoutDate = parseDateFromParam(checkout)
+
+  if (!isValid(checkinDate) || !isValid(checkoutDate)) {
     throw new Error("Invalid dates")
   }
-
-  const checkinDate = new Date(checkin)
-  const checkoutDate = new Date(checkout)
 
   const priceBreakdown = calculatePriceBreakdown(
     Number(car.pricePerDay),

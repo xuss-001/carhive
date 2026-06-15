@@ -20,10 +20,10 @@ export function SeatingCapacityFilters({
   const handleMinusClick = () => {
     setCounter((prevCounter) => {
       const newCounter = prevCounter - 1
-      setSelectedFilters({
-        ...selectedFilters,
+      setSelectedFilters((prevFilters) => ({
+        ...prevFilters,
         seats: newCounter > 0 ? newCounter : undefined,
-      })
+      }))
       return newCounter
     })
   }
@@ -31,10 +31,10 @@ export function SeatingCapacityFilters({
   const handlePlusClick = () => {
     setCounter((prevCounter) => {
       const newCounter = prevCounter + 1
-      setSelectedFilters({
-        ...selectedFilters,
+      setSelectedFilters((prevFilters) => ({
+        ...prevFilters,
         seats: newCounter > 0 ? newCounter : undefined,
-      })
+      }))
       return newCounter
     })
   }

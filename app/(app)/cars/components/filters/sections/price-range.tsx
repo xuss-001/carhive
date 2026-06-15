@@ -41,12 +41,10 @@ export function PriceRangeFilters({
     setTempMaxPrice(selectedFilters.maxPrice || MAX_PRICE)
   }, [selectedFilters, MIN_PRICE, MAX_PRICE])
 
-  // Validate the debounced values and update the selected filters
   useEffect(() => {
     let validatedMinPrice = debouncedMinPrice
     let validatedMaxPrice = debouncedMaxPrice
 
-    // Validation: debounced min price should not be higher than max prices
     if (
       debouncedMinPrice > MAX_PRICE ||
       debouncedMinPrice > tempMaxPrice ||
@@ -58,7 +56,6 @@ export function PriceRangeFilters({
           : MIN_PRICE
     }
 
-    // Validation: debounced max price should not be lower than min prices
     if (
       debouncedMaxPrice < MIN_PRICE ||
       debouncedMaxPrice < tempMinPrice ||
@@ -78,11 +75,11 @@ export function PriceRangeFilters({
       validatedMaxPrice = MAX_PRICE
     }
 
-    setSelectedFilters({
-      ...selectedFilters,
+    setSelectedFilters((prevFilters) => ({
+      ...prevFilters,
       minPrice: validatedMinPrice,
       maxPrice: validatedMaxPrice,
-    })
+    }))
     setTempMinPrice(validatedMinPrice)
     setTempMaxPrice(validatedMaxPrice)
   }, [debouncedMinPrice, debouncedMaxPrice])

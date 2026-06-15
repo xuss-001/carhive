@@ -7,11 +7,13 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
 
 import { cn, constructUrlWithParams } from "@/lib/utils"
+import { SearchParams } from "@/lib/types"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { FiltersIcon } from "@/components/icons/filters"
@@ -24,6 +26,21 @@ import {
   initializeFiltersFromParams,
 } from "./lib/filters"
 import { SelectedFilters } from "./types"
+
+const FILTER_PARAMS = [
+  SearchParams.MIN_PRICE,
+  SearchParams.MAX_PRICE,
+  SearchParams.MIN_SEATS,
+  SearchParams.BODY_STYLE,
+  SearchParams.POWERTRAIN,
+  SearchParams.TRANSMISSION,
+]
+
+function getFilterParamsSignature(searchParams: URLSearchParams): string {
+  return FILTER_PARAMS.map(
+    (param) => `${param}=${searchParams.getAll(param).join(",")}`
+  ).join("&")
+}
 
 interface FiltersButtonProps {
   initialMinPrice: number
@@ -53,7 +70,13 @@ export function FiltersButton({
   const [selectedFilters, setSelectedFilters] =
     useState<SelectedFilters>(initialFilters)
 
+  const prevFilterSignatureRef = useRef<string | null>(null)
+
   useEffect(() => {
+    const currentSignature = getFilterParamsSignature(searchParams)
+    if (currentSignature === prevFilterSignatureRef.current) return
+    prevFilterSignatureRef.current = currentSignature
+
     setSelectedFilters(
       initializeFiltersFromParams(
         searchParams,

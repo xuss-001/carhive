@@ -49,9 +49,10 @@ export function BookDetails({
       }
 
       const result = await checkCarAvailability(carId, checkinStr, checkoutStr)
+      const newStatus = result.available ? "available" : "unavailable"
 
-      setStatus(result.available ? "available" : "unavailable")
-      setMessage(result.message || "")
+      setStatus((prev) => (prev === "checking" || prev !== newStatus ? newStatus : prev))
+      if (result.message) setMessage(result.message)
       setLastChecked(new Date())
     },
     [carId, checkinStr, checkoutStr]
@@ -59,7 +60,7 @@ export function BookDetails({
 
   useEffect(() => {
     const interval = setInterval(() => {
-      checkAvailability(true)
+      checkAvailability(false)
     }, 30000)
 
     return () => clearInterval(interval)

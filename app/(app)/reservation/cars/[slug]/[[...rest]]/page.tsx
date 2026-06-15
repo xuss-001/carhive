@@ -3,6 +3,7 @@ import { getCarBySlug } from "@/db/queries/car-repository"
 import { SignedIn, SignedOut } from "@clerk/nextjs"
 import { differenceInDays, isValid } from "date-fns"
 
+import { createPaymentToken } from "@/lib/payment-token"
 import { SearchParams } from "@/lib/types"
 import { Separator } from "@/components/ui/separator"
 import { ChevronLeftIcon } from "@/components/icons/chevron-left"
@@ -57,6 +58,14 @@ export default async function CarReservationPage({
   const taxes = subtotal * 0.16
   const currency = car.currency
 
+  const paymentToken = createPaymentToken({
+    carSlug: params.slug,
+    checkin,
+    checkout,
+    amount: subtotal + taxes,
+    currency,
+  })
+
   return (
     <>
       {/* Phone and Tablets */}
@@ -108,9 +117,7 @@ export default async function CarReservationPage({
                   <PaymentDetails
                     amount={subtotal + taxes}
                     currency={currency}
-                    carSlug={params.slug}
-                    checkin={checkin}
-                    checkout={checkout}
+                    paymentToken={paymentToken}
                   />
                 </SignedIn>
               </div>
@@ -152,9 +159,7 @@ export default async function CarReservationPage({
                       <PaymentDetails
                         amount={subtotal + taxes}
                         currency={currency}
-                        carSlug={params.slug}
-                        checkin={checkin}
-                        checkout={checkout}
+                        paymentToken={paymentToken}
                       />
                     </SignedIn>
                   </div>

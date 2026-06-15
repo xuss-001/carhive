@@ -5,15 +5,11 @@ import ElementsForm from "./elements-form"
 export async function PaymentDetails({
   amount,
   currency,
-  carSlug,
-  checkin,
-  checkout,
+  paymentToken,
 }: {
   amount: number
   currency: string
-  carSlug: string
-  checkin: string
-  checkout: string
+  paymentToken: string
 }) {
   const user = await currentUser()
 
@@ -26,9 +22,7 @@ export async function PaymentDetails({
           userEmail={user?.primaryEmailAddress?.emailAddress!}
           amount={amount}
           currency={currency}
-          carSlug={carSlug}
-          checkin={checkin}
-          checkout={checkout}
+          paymentToken={paymentToken}
         />
       </div>
     </>

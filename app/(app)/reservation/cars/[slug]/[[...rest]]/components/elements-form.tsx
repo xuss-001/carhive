@@ -27,16 +27,12 @@ function CheckoutForm({
   userEmail,
   amount,
   currency,
-  carSlug,
-  checkin,
-  checkout,
+  paymentToken,
 }: {
   userEmail: string
   amount: number
   currency: string
-  carSlug: string
-  checkin: string
-  checkout: string
+  paymentToken: string
 }) {
   const [isElementsReady, setIsElementsReady] = React.useState(false)
   const [input, setInput] = React.useState<{
@@ -168,9 +164,7 @@ function CheckoutForm({
               onReady={() => setIsElementsReady(true)}
             />
           </div>
-          <Input type="hidden" name="carSlug" value={carSlug} />
-          <Input type="hidden" name="checkin" value={checkin} />
-          <Input type="hidden" name="checkout" value={checkout} />
+          <Input type="hidden" name="paymentToken" value={paymentToken} />
           <Separator className="mb-7 mt-8" />
           <CancellationPolicy />
           <div className="pt-6">
@@ -196,16 +190,12 @@ export default function ElementsForm({
   userEmail,
   amount,
   currency,
-  carSlug,
-  checkin,
-  checkout,
+  paymentToken,
 }: {
   userEmail: string
   amount: number
   currency: string
-  carSlug: string
-  checkin: string
-  checkout: string
+  paymentToken: string
 }): JSX.Element {
   return (
     <Elements
@@ -259,9 +249,7 @@ export default function ElementsForm({
         userEmail={userEmail}
         amount={amount}
         currency={currency}
-        carSlug={carSlug}
-        checkin={checkin}
-        checkout={checkout}
+        paymentToken={paymentToken}
       />
     </Elements>
   )

@@ -3,12 +3,26 @@
 import Link from "next/link"
 import { useSearchParams } from "next/navigation"
 
+import { SearchParams } from "@/lib/types"
 import { constructUrlWithParams } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 
+const BOOKING_PARAMS = [
+  SearchParams.LOCATION,
+  SearchParams.LAT,
+  SearchParams.LNG,
+  SearchParams.CHECKIN,
+  SearchParams.CHECKOUT,
+]
+
 export function CarDetailsButton({ carSlug }: { carSlug: string }) {
   const searchParams = useSearchParams()
-  const newParams = new URLSearchParams(searchParams.toString())
+  const newParams = new URLSearchParams()
+
+  BOOKING_PARAMS.forEach((param) => {
+    const values = searchParams.getAll(param)
+    values.forEach((value) => newParams.append(param, value))
+  })
 
   const href = constructUrlWithParams(`/cars/${carSlug}`, newParams)
 

@@ -5,6 +5,7 @@ import {
   isValidElement,
   ReactElement,
   useCallback,
+  useEffect,
   useMemo,
   useState,
 } from "react"
@@ -51,6 +52,16 @@ export function FiltersButton({
 
   const [selectedFilters, setSelectedFilters] =
     useState<SelectedFilters>(initialFilters)
+
+  useEffect(() => {
+    setSelectedFilters(
+      initializeFiltersFromParams(
+        searchParams,
+        initialMinPrice,
+        initialMaxPrice
+      )
+    )
+  }, [searchParams, initialMinPrice, initialMaxPrice])
 
   const totalSelectedFilters = useMemo(
     () => countActiveFilters(searchParams, initialMinPrice, initialMaxPrice),

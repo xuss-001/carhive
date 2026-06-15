@@ -77,37 +77,6 @@ export function BookDetails({
     }
   }, [checkAvailability])
 
-  const getStatusBadge = () => {
-    switch (status) {
-      case "checking":
-        return (
-          <div className="flex items-center gap-2 text-amber-700 bg-amber-50 px-3 py-2 rounded-lg transition-all duration-300">
-            <RefreshCwIcon className="size-4 animate-spin" />
-            <span className="text-sm font-medium">正在检查可用性...</span>
-          </div>
-        )
-      case "available":
-        return (
-          <div className="flex items-center gap-2 text-emerald-700 bg-emerald-50 px-3 py-2 rounded-lg transition-all duration-300">
-            <CircleCheckIcon className="size-4" />
-            <span className="text-sm font-medium">车辆可用</span>
-            {lastChecked && (
-              <span className="text-xs text-emerald-600">
-                (最后检查: {lastChecked.toLocaleTimeString()})
-              </span>
-            )}
-          </div>
-        )
-      case "unavailable":
-        return (
-          <div className="flex items-center gap-2 text-red-700 bg-red-50 px-3 py-2 rounded-lg transition-all duration-300">
-            <CircleAlertIcon className="size-4" />
-            <span className="text-sm font-medium">车辆已被预订</span>
-          </div>
-        )
-    }
-  }
-
   return (
     <>
       <h2 className="text-[22px] font-semibold">Your trip</h2>
@@ -122,19 +91,34 @@ export function BookDetails({
         </div>
 
         <div className="pt-2 min-h-[40px]">
-          <div
-            className={cn(
-              "transition-opacity duration-300 ease-in-out",
-              status ? "opacity-100" : "opacity-0"
-            )}
-          >
-            {getStatusBadge()}
-          </div>
+          {status === "checking" && (
+            <div className="flex items-center gap-2 text-amber-700 bg-amber-50 px-3 py-2 rounded-lg">
+              <RefreshCwIcon className="size-4 animate-spin" />
+              <span className="text-sm font-medium">正在检查可用性...</span>
+            </div>
+          )}
+          {status === "available" && (
+            <div className="flex items-center gap-2 text-emerald-700 bg-emerald-50 px-3 py-2 rounded-lg">
+              <CircleCheckIcon className="size-4" />
+              <span className="text-sm font-medium">车辆可用</span>
+              {lastChecked && (
+                <span className="text-xs text-emerald-600">
+                  (最后检查: {lastChecked.toLocaleTimeString()})
+                </span>
+              )}
+            </div>
+          )}
+          {status === "unavailable" && (
+            <div className="flex items-center gap-2 text-red-700 bg-red-50 px-3 py-2 rounded-lg">
+              <CircleAlertIcon className="size-4" />
+              <span className="text-sm font-medium">车辆已被预订</span>
+            </div>
+          )}
         </div>
 
         <div
           className={cn(
-            "transition-all duration-300 ease-in-out overflow-hidden",
+            "overflow-hidden transition-all duration-300 ease-in-out",
             status === "unavailable"
               ? "max-h-[300px] opacity-100"
               : "max-h-0 opacity-0"
@@ -153,7 +137,10 @@ export function BookDetails({
                   disabled={status === "checking"}
                 >
                   <RefreshCwIcon
-                    className={`size-4 mr-2 ${status === "checking" ? "animate-spin" : ""}`}
+                    className={cn(
+                      "size-4 mr-2",
+                      status === "checking" && "animate-spin"
+                    )}
                   />
                   重新检查
                 </Button>

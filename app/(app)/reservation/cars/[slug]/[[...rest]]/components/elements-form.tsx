@@ -61,11 +61,17 @@ function CheckoutForm({
   const [availability, setAvailability] = React.useState<AvailabilityStatus>(
     initialAvailable ? "available" : "unavailable"
   )
-  const [bookingId, setBookingId] = React.useState<number | null>(null)
-  const [isCheckingAvailability, setIsCheckingAvailability] = React.useState(false)
+  const isMounted = React.useRef(true)
 
   const stripe = useStripe()
   const elements = useElements()
+
+  React.useEffect(() => {
+    isMounted.current = true
+    return () => {
+      isMounted.current = false
+    }
+  }, [])
 
   const PaymentStatus = ({ status }: { status: string }) => {
     switch (status) {
@@ -93,27 +99,24 @@ function CheckoutForm({
   }
 
   const checkAvailabilityBeforePayment = async (): Promise<boolean> => {
-    setIsCheckingAvailability(true)
     try {
       const result = await checkCarAvailability(
         carId,
         checkinDate.toISOString(),
         checkoutDate.toISOString()
       )
+      if (!isMounted.current) return false
       setAvailability(result.available ? "available" : "unavailable")
       return result.available
     } catch (error) {
       console.error("Error checking availability:", error)
       return false
-    } finally {
-      setIsCheckingAvailability(false)
     }
   }
 
   const handleSubmit: React.FormEventHandler<HTMLFormElement> = async (e) => {
     try {
       e.preventDefault()
-      // Abort if form isn't valid
       if (!e.currentTarget.reportValidity()) return
       if (!elements || !stripe) return
 
@@ -121,6 +124,8 @@ function CheckoutForm({
       setErrorMessage("")
 
       const isAvailable = await checkAvailabilityBeforePayment()
+
+      if (!isMounted.current) return
 
       if (!isAvailable) {
         setPayment({ status: "error" })
@@ -139,15 +144,19 @@ function CheckoutForm({
         currency,
       })
 
+      if (!isMounted.current) return
+
       if (!bookingResult.success || !bookingResult.bookingId) {
         setPayment({ status: "error" })
         setErrorMessage(bookingResult.error || "创建预订时出错，请稍后重试。")
         return
       }
 
-      setBookingId(bookingResult.bookingId)
+      const bookingId = bookingResult.bookingId
 
       const { error: submitError } = await elements.submit()
+
+      if (!isMounted.current) return
 
       if (submitError) {
         setPayment({ status: "error" })
@@ -156,17 +165,17 @@ function CheckoutForm({
       }
 
       const formData = new FormData(e.target as HTMLFormElement)
-      formData.append("bookingId", bookingResult.bookingId.toString())
+      formData.append("bookingId", bookingId.toString())
 
-      // Create a PaymentIntent with the specified amount.
       const { client_secret: clientSecret } = await createPaymentIntent(formData)
 
-      // Use your card Element with other Stripe.js APIs
+      if (!isMounted.current) return
+
       const { error: confirmError } = await stripe!.confirmPayment({
         elements,
         clientSecret,
         confirmParams: {
-          return_url: `${window.location.origin}/reservation/confirmation/result?bookingId=${bookingResult.bookingId}`,
+          return_url: `${window.location.origin}/reservation/confirmation/result?bookingId=${bookingId}`,
           payment_method_data: {
             billing_details: {
               name: input.cardholderName,
@@ -176,11 +185,14 @@ function CheckoutForm({
         },
       })
 
+      if (!isMounted.current) return
+
       if (confirmError) {
         setPayment({ status: "error" })
         setErrorMessage(confirmError.message ?? "An unknown error occurred")
       }
     } catch (err) {
+      if (!isMounted.current) return
       const { message } = err as StripeError
       setErrorMessage(message ?? "An unknown error occurred")
     }
@@ -189,8 +201,7 @@ function CheckoutForm({
   const isSubmitDisabled =
     !["initial", "succeeded", "error"].includes(payment.status) ||
     !stripe ||
-    availability === "unavailable" ||
-    isCheckingAvailability
+    availability === "unavailable"
 
   return (
     <form onSubmit={handleSubmit}>

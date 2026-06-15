@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState, useCallback } from "react"
+import { useEffect, useState, useCallback, useRef } from "react"
 import Link from "next/link"
 import { formatDateRangeForDisplay } from "@/lib/dates"
 import { cn } from "@/lib/utils"
@@ -34,6 +34,7 @@ export function BookDetails({
   )
   const [message, setMessage] = useState<string>("")
   const [lastChecked, setLastChecked] = useState<Date | null>(null)
+  const isMounted = useRef(true)
 
   if (!checkinDate || !checkoutDate) {
     throw new Error("Both check-in and check-out dates must be provided.")
@@ -49,9 +50,14 @@ export function BookDetails({
       }
 
       const result = await checkCarAvailability(carId, checkinStr, checkoutStr)
+
+      if (!isMounted.current) return
+
       const newStatus = result.available ? "available" : "unavailable"
 
-      setStatus((prev) => (prev === "checking" || prev !== newStatus ? newStatus : prev))
+      setStatus((prev) =>
+        prev === "checking" || prev !== newStatus ? newStatus : prev
+      )
       if (result.message) setMessage(result.message)
       setLastChecked(new Date())
     },
@@ -59,11 +65,16 @@ export function BookDetails({
   )
 
   useEffect(() => {
+    isMounted.current = true
+
     const interval = setInterval(() => {
       checkAvailability(false)
     }, 30000)
 
-    return () => clearInterval(interval)
+    return () => {
+      isMounted.current = false
+      clearInterval(interval)
+    }
   }, [checkAvailability])
 
   const getStatusBadge = () => {

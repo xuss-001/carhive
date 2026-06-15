@@ -2,14 +2,13 @@ import { NextRequest, NextResponse } from "next/server"
 import { differenceInDays, isValid } from "date-fns"
 import Stripe from "stripe"
 
+import { TAX_RATE } from "@/lib/constants"
 import {
   createBooking,
   getBookingByStripePaymentIntentId,
 } from "@/db/queries/booking-repository"
 import { getCarBySlug } from "@/db/queries/car-repository"
 import { stripe } from "@/lib/stripe"
-
-const TAX_RATE = 0.16
 
 export const dynamic = "force-dynamic"
 

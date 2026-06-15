@@ -3,6 +3,7 @@ import { getCarBySlug } from "@/db/queries/car-repository"
 import { SignedIn, SignedOut } from "@clerk/nextjs"
 import { differenceInDays, isValid } from "date-fns"
 
+import { TAX_RATE } from "@/lib/constants"
 import { createPaymentToken } from "@/lib/payment-token"
 import { SearchParams } from "@/lib/types"
 import { Separator } from "@/components/ui/separator"
@@ -55,7 +56,7 @@ export default async function CarReservationPage({
   }
 
   const subtotal = Number(car.pricePerDay) * days
-  const taxes = subtotal * 0.16
+  const taxes = subtotal * TAX_RATE
   const currency = car.currency
 
   const paymentToken = createPaymentToken({

@@ -1,5 +1,6 @@
 import {
   boolean,
+  date,
   decimal,
   doublePrecision,
   integer,
@@ -8,6 +9,7 @@ import {
   smallint,
   text,
   timestamp,
+  varchar,
 } from "drizzle-orm/pg-core"
 
 export const locationsTable = pgTable("locations", {
@@ -59,3 +61,26 @@ export type SelectLocation = typeof locationsTable.$inferSelect
 
 export type InsertCar = typeof carsTable.$inferInsert
 export type SelectCar = typeof carsTable.$inferSelect
+
+export const bookingsTable = pgTable("bookings", {
+  id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+  carId: integer("car_id")
+    .notNull()
+    .references(() => carsTable.id),
+  userId: varchar("user_id", { length: 255 }).notNull(),
+  userEmail: varchar("user_email", { length: 255 }).notNull(),
+  checkinDate: date("checkin_date").notNull(),
+  checkoutDate: date("checkout_date").notNull(),
+  status: text("status").notNull().default("pending"),
+  paymentIntentId: varchar("payment_intent_id", { length: 255 }),
+  totalAmount: decimal("total_amount", { precision: 10, scale: 2 }).notNull(),
+  currency: text("currency").notNull().default("usd"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at")
+    .notNull()
+    .defaultNow()
+    .$onUpdate(() => new Date()),
+})
+
+export type InsertBooking = typeof bookingsTable.$inferInsert
+export type SelectBooking = typeof bookingsTable.$inferSelect

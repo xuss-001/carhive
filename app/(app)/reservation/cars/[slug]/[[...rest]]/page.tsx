@@ -1,5 +1,8 @@
 import { Metadata } from "next"
-import { getCarBySlug } from "@/db/queries/car-repository"
+import {
+  getCarBySlug,
+  isCarAvailable,
+} from "@/db/queries/car-repository"
 import { SignedIn, SignedOut } from "@clerk/nextjs"
 import { differenceInDays, isValid } from "date-fns"
 
@@ -53,6 +56,8 @@ export default async function CarReservationPage({
     throw new Error("Invalid date range selected")
   }
 
+  const isAvailable = await isCarAvailable(car.id, checkinDate, checkoutDate)
+
   const subtotal = Number(car.pricePerDay) * days
   const taxes = subtotal * 0.16
   const currency = car.currency
@@ -86,8 +91,11 @@ export default async function CarReservationPage({
               <Separator className="my-3 h-[6px]" />
               <div className="px-5 py-3">
                 <BookDetails
+                  carId={car.id}
+                  carSlug={car.slug}
                   checkinDate={checkinDate}
                   checkoutDate={checkoutDate}
+                  initialAvailable={isAvailable}
                 />
               </div>
               <Separator className="my-3 h-[6px]" />
@@ -106,8 +114,13 @@ export default async function CarReservationPage({
                 </SignedOut>
                 <SignedIn>
                   <PaymentDetails
+                    carId={car.id}
+                    carSlug={car.slug}
                     amount={subtotal + taxes}
                     currency={currency}
+                    checkinDate={checkinDate}
+                    checkoutDate={checkoutDate}
+                    isCarAvailable={isAvailable}
                   />
                 </SignedIn>
               </div>
@@ -138,8 +151,11 @@ export default async function CarReservationPage({
                 <div className="grid grid-cols-[minmax(400px,560px)_minmax(285px,465px)] items-start justify-between gap-x-14">
                   <div>
                     <BookDetails
+                      carId={car.id}
+                      carSlug={car.slug}
                       checkinDate={checkinDate}
                       checkoutDate={checkoutDate}
+                      initialAvailable={isAvailable}
                     />
                     <Separator className="my-7" />
                     <SignedOut>
@@ -147,8 +163,13 @@ export default async function CarReservationPage({
                     </SignedOut>
                     <SignedIn>
                       <PaymentDetails
+                        carId={car.id}
+                        carSlug={car.slug}
                         amount={subtotal + taxes}
                         currency={currency}
+                        checkinDate={checkinDate}
+                        checkoutDate={checkoutDate}
+                        isCarAvailable={isAvailable}
                       />
                     </SignedIn>
                   </div>

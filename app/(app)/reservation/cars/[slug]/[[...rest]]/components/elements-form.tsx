@@ -1,7 +1,9 @@
 "use client"
 
 import * as React from "react"
+import Link from "next/link"
 import { createPaymentIntent } from "@/actions/stripe"
+import { checkCarAvailability, createBooking } from "@/actions/bookings"
 import {
   Elements,
   PaymentElement,
@@ -13,24 +15,37 @@ import type { StripeError } from "@stripe/stripe-js"
 import getStripe from "@/lib/stripe/utils/get-stripejs"
 import { formatAmountForStripe } from "@/lib/stripe/utils/stripe-helpers"
 import { cn } from "@/lib/utils"
-import { Alert, AlertDescription } from "@/components/ui/alert"
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Separator } from "@/components/ui/separator"
 import { LoadingDots } from "@/components/loading-dots"
+import { CircleAlertIcon } from "@/components/icons/circle-alert"
 
 import { CancellationPolicy } from "./cancellation-policy"
 import { StripeTestCards } from "./stripe-test-cards"
 
+type AvailabilityStatus = "checking" | "available" | "unavailable"
+
 function CheckoutForm({
   userEmail,
+  carId,
+  carSlug,
   amount,
   currency,
+  checkinDate,
+  checkoutDate,
+  initialAvailable,
 }: {
   userEmail: string
+  carId: number
+  carSlug: string
   amount: number
   currency: string
+  checkinDate: Date
+  checkoutDate: Date
+  initialAvailable: boolean
 }) {
   const [isElementsReady, setIsElementsReady] = React.useState(false)
   const [input, setInput] = React.useState<{
@@ -43,6 +58,11 @@ function CheckoutForm({
     status: "initial" | "processing" | "error"
   }>({ status: "initial" })
   const [errorMessage, setErrorMessage] = React.useState<string>("")
+  const [availability, setAvailability] = React.useState<AvailabilityStatus>(
+    initialAvailable ? "available" : "unavailable"
+  )
+  const [bookingId, setBookingId] = React.useState<number | null>(null)
+  const [isCheckingAvailability, setIsCheckingAvailability] = React.useState(false)
 
   const stripe = useStripe()
   const elements = useElements()
@@ -72,6 +92,24 @@ function CheckoutForm({
     })
   }
 
+  const checkAvailabilityBeforePayment = async (): Promise<boolean> => {
+    setIsCheckingAvailability(true)
+    try {
+      const result = await checkCarAvailability(
+        carId,
+        checkinDate.toISOString(),
+        checkoutDate.toISOString()
+      )
+      setAvailability(result.available ? "available" : "unavailable")
+      return result.available
+    } catch (error) {
+      console.error("Error checking availability:", error)
+      return false
+    } finally {
+      setIsCheckingAvailability(false)
+    }
+  }
+
   const handleSubmit: React.FormEventHandler<HTMLFormElement> = async (e) => {
     try {
       e.preventDefault()
@@ -80,27 +118,55 @@ function CheckoutForm({
       if (!elements || !stripe) return
 
       setPayment({ status: "processing" })
+      setErrorMessage("")
+
+      const isAvailable = await checkAvailabilityBeforePayment()
+
+      if (!isAvailable) {
+        setPayment({ status: "error" })
+        setErrorMessage(
+          "抱歉，这辆车在您选择的日期已被其他用户预订。请选择其他日期或浏览其他车辆。"
+        )
+        return
+      }
+
+      const bookingResult = await createBooking({
+        carId,
+        userEmail,
+        checkinDate: checkinDate.toISOString(),
+        checkoutDate: checkoutDate.toISOString(),
+        totalAmount: amount.toString(),
+        currency,
+      })
+
+      if (!bookingResult.success || !bookingResult.bookingId) {
+        setPayment({ status: "error" })
+        setErrorMessage(bookingResult.error || "创建预订时出错，请稍后重试。")
+        return
+      }
+
+      setBookingId(bookingResult.bookingId)
 
       const { error: submitError } = await elements.submit()
 
       if (submitError) {
         setPayment({ status: "error" })
         setErrorMessage(submitError.message ?? "An unknown error occurred")
-
         return
       }
 
+      const formData = new FormData(e.target as HTMLFormElement)
+      formData.append("bookingId", bookingResult.bookingId.toString())
+
       // Create a PaymentIntent with the specified amount.
-      const { client_secret: clientSecret } = await createPaymentIntent(
-        new FormData(e.target as HTMLFormElement)
-      )
+      const { client_secret: clientSecret } = await createPaymentIntent(formData)
 
       // Use your card Element with other Stripe.js APIs
       const { error: confirmError } = await stripe!.confirmPayment({
         elements,
         clientSecret,
         confirmParams: {
-          return_url: `${window.location.origin}/reservation/confirmation/result`,
+          return_url: `${window.location.origin}/reservation/confirmation/result?bookingId=${bookingResult.bookingId}`,
           payment_method_data: {
             billing_details: {
               name: input.cardholderName,
@@ -120,9 +186,40 @@ function CheckoutForm({
     }
   }
 
+  const isSubmitDisabled =
+    !["initial", "succeeded", "error"].includes(payment.status) ||
+    !stripe ||
+    availability === "unavailable" ||
+    isCheckingAvailability
+
   return (
     <form onSubmit={handleSubmit}>
       <StripeTestCards />
+
+      {availability === "unavailable" && !errorMessage && (
+        <Alert variant="destructive" className="mb-4">
+          <CircleAlertIcon className="size-4" />
+          <AlertTitle>车辆暂时不可用</AlertTitle>
+          <AlertDescription className="mt-2 space-y-3">
+            <p>抱歉，这辆车在您选择的日期已被其他用户预订。</p>
+            <div className="flex flex-wrap gap-2">
+              <Link
+                href={`/cars/${carSlug}`}
+                className="inline-flex items-center justify-center rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 border border-input bg-background hover:bg-accent hover:text-accent-foreground h-9 px-3"
+              >
+                返回选择其他日期
+              </Link>
+              <Link
+                href="/cars"
+                className="inline-flex items-center justify-center rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-3"
+              >
+                浏览其他车辆
+              </Link>
+            </div>
+          </AlertDescription>
+        </Alert>
+      )}
+
       {errorMessage && (
         <Alert variant={"destructive"}>
           <AlertDescription>{errorMessage}</AlertDescription>
@@ -171,10 +268,7 @@ function CheckoutForm({
               type="submit"
               size={"lg"}
               className="w-44 text-[16px]"
-              disabled={
-                !["initial", "succeeded", "error"].includes(payment.status) ||
-                !stripe
-              }
+              disabled={isSubmitDisabled}
             >
               <PaymentStatus status={payment.status} />
             </Button>
@@ -187,12 +281,22 @@ function CheckoutForm({
 
 export default function ElementsForm({
   userEmail,
+  carId,
+  carSlug,
   amount,
   currency,
+  checkinDate,
+  checkoutDate,
+  initialAvailable,
 }: {
   userEmail: string
+  carId: number
+  carSlug: string
   amount: number
   currency: string
+  checkinDate: Date
+  checkoutDate: Date
+  initialAvailable: boolean
 }): JSX.Element {
   return (
     <Elements
@@ -242,7 +346,16 @@ export default function ElementsForm({
         amount: formatAmountForStripe(amount, currency),
       }}
     >
-      <CheckoutForm userEmail={userEmail} amount={amount} currency={currency} />
+      <CheckoutForm
+        userEmail={userEmail}
+        carId={carId}
+        carSlug={carSlug}
+        amount={amount}
+        currency={currency}
+        checkinDate={checkinDate}
+        checkoutDate={checkoutDate}
+        initialAvailable={initialAvailable}
+      />
     </Elements>
   )
 }

@@ -87,7 +87,7 @@ export function FiltersButton({
       initialMinPrice,
       initialMaxPrice
     )
-    router.push(constructUrlWithParams("/cars", newParams))
+    router.replace(constructUrlWithParams("/cars", newParams))
     setIsModalOpen(false)
   }, [searchParams, selectedFilters, initialMinPrice, initialMaxPrice, router])
 

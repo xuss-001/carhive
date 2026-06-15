@@ -1,13 +1,18 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
 import { SelectCar } from "@/db/schema"
-import { addDays, differenceInDays, format, isBefore, parseISO } from "date-fns"
+import { addDays, format, isBefore, parseISO } from "date-fns"
 import { DateRange } from "react-day-picker"
 
 import { SearchParams } from "@/lib/types"
-import { cn, constructUrlWithParams, formatAmountForDisplay } from "@/lib/utils"
+import {
+  cn,
+  constructUrlWithParams,
+  formatAmountForDisplay,
+  calculatePriceBreakdown,
+} from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { Calendar } from "@/components/ui/calendar"
 import {
@@ -54,6 +59,18 @@ export function ReserveCard({ car }: ReserveCardProps) {
     }
   }, [searchParams])
 
+  const priceBreakdown = useMemo(() => {
+    if (date?.from && date?.to) {
+      return calculatePriceBreakdown(
+        Number(car.pricePerDay),
+        car.currency,
+        date.from,
+        date.to
+      )
+    }
+    return null
+  }, [date, car.pricePerDay, car.currency])
+
   const handleClick = () => {
     const newParams = new URLSearchParams(searchParams.toString())
 
@@ -70,16 +87,10 @@ export function ReserveCard({ car }: ReserveCardProps) {
   return (
     <div className="rounded-xl border shadow-[0_6px_16px_rgba(0,0,0,0.12)]">
       <div className="p-6">
-        {date?.from !== undefined && date?.to !== undefined ? (
+        {priceBreakdown ? (
           <>
             <span className="block text-xl font-semibold tabular-nums">
-              {differenceInDays(date.to, date.from) > 0
-                ? formatAmountForDisplay(
-                    Number(car.pricePerDay) *
-                      differenceInDays(date.to, date.from),
-                    car.currency
-                  )
-                : formatAmountForDisplay(Number(car.pricePerDay), car.currency)}
+              {formatAmountForDisplay(priceBreakdown.subtotal, car.currency)}
             </span>
             <span className="text-[14px] text-neutral-800">
               Total before taxes

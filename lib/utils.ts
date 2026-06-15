@@ -1,6 +1,9 @@
 import { ReadonlyURLSearchParams } from "next/navigation"
+import { differenceInDays, startOfDay } from "date-fns"
 import clsx, { ClassValue } from "clsx"
 import { twMerge } from "tailwind-merge"
+
+export const TAX_RATE = 0.16
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
@@ -66,4 +69,48 @@ export const formatAmountForDisplay = (
     maximumFractionDigits: removeCents ? 0 : 2,
   })
   return numberFormat.format(amount)
+}
+
+export function calculateRentalDays(checkin: Date, checkout: Date): number {
+  const start = startOfDay(checkin)
+  const end = startOfDay(checkout)
+  const days = differenceInDays(end, start)
+  return days > 0 ? days : 1
+}
+
+export function calculateSubtotal(pricePerDay: number, days: number): number {
+  return Number((pricePerDay * days).toFixed(2))
+}
+
+export function calculateTaxes(
+  subtotal: number,
+  taxRate: number = TAX_RATE
+): number {
+  return Number((subtotal * taxRate).toFixed(2))
+}
+
+export function calculateTotal(subtotal: number, taxes: number): number {
+  return Number((subtotal + taxes).toFixed(2))
+}
+
+export interface PriceBreakdown {
+  days: number
+  subtotal: number
+  taxes: number
+  total: number
+  currency: string
+}
+
+export function calculatePriceBreakdown(
+  pricePerDay: number,
+  currency: string,
+  checkin: Date,
+  checkout: Date,
+  taxRate: number = TAX_RATE
+): PriceBreakdown {
+  const days = calculateRentalDays(checkin, checkout)
+  const subtotal = calculateSubtotal(pricePerDay, days)
+  const taxes = calculateTaxes(subtotal, taxRate)
+  const total = calculateTotal(subtotal, taxes)
+  return { days, subtotal, taxes, total, currency }
 }

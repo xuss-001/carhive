@@ -1,9 +1,10 @@
 import { Metadata } from "next"
 import { getCarBySlug } from "@/db/queries/car-repository"
 import { SignedIn, SignedOut } from "@clerk/nextjs"
-import { differenceInDays, isValid } from "date-fns"
+import { isValid } from "date-fns"
 
 import { SearchParams } from "@/lib/types"
+import { calculatePriceBreakdown } from "@/lib/utils"
 import { Separator } from "@/components/ui/separator"
 import { ChevronLeftIcon } from "@/components/icons/chevron-left"
 import { LogoLink } from "@/components/logoLink"
@@ -47,15 +48,14 @@ export default async function CarReservationPage({
   const checkinDate = new Date(checkin)
   const checkoutDate = new Date(checkout)
 
-  const days = differenceInDays(checkoutDate, checkinDate)
+  const priceBreakdown = calculatePriceBreakdown(
+    Number(car.pricePerDay),
+    car.currency,
+    checkinDate,
+    checkoutDate
+  )
 
-  if (days <= 0) {
-    throw new Error("Invalid date range selected")
-  }
-
-  const subtotal = Number(car.pricePerDay) * days
-  const taxes = subtotal * 0.16
-  const currency = car.currency
+  const { days, subtotal, taxes, total, currency } = priceBreakdown
 
   return (
     <>
@@ -97,6 +97,7 @@ export default async function CarReservationPage({
                   currency={currency}
                   subtotal={subtotal}
                   taxes={taxes}
+                  total={total}
                 />
               </div>
               <Separator className="my-3 h-[6px]" />
@@ -106,7 +107,7 @@ export default async function CarReservationPage({
                 </SignedOut>
                 <SignedIn>
                   <PaymentDetails
-                    amount={subtotal + taxes}
+                    amount={total}
                     currency={currency}
                   />
                 </SignedIn>
@@ -147,7 +148,7 @@ export default async function CarReservationPage({
                     </SignedOut>
                     <SignedIn>
                       <PaymentDetails
-                        amount={subtotal + taxes}
+                        amount={total}
                         currency={currency}
                       />
                     </SignedIn>
@@ -162,6 +163,7 @@ export default async function CarReservationPage({
                           currency={currency}
                           subtotal={subtotal}
                           taxes={taxes}
+                          total={total}
                         />
                       </div>
                     </div>

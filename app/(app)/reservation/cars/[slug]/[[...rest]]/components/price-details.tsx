@@ -6,11 +6,13 @@ export function PriceDetails({
   currency,
   subtotal,
   taxes,
+  total,
 }: {
   days: number
   currency: string
   subtotal: number
   taxes: number
+  total: number
 }) {
   return (
     <>
@@ -31,7 +33,7 @@ export function PriceDetails({
           <div className="flex flex-row items-center justify-between">
             <strong>Total ({currency.toUpperCase()})</strong>
             <strong>
-              {formatAmountForDisplay(subtotal + taxes, currency)}
+              {formatAmountForDisplay(total, currency)}
             </strong>
           </div>
         </div>

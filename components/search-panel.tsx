@@ -61,11 +61,6 @@ export function SearchPanel({ locations }: { locations: SelectLocation[] }) {
       if (checkOutDate) setCheckOutDate(checkOutDate)
     }
 
-    return () => {
-      setLocation("")
-      setCheckInDate(undefined)
-      setCheckOutDate(undefined)
-    }
   }, [searchParams])
 
   function submitForm(e: React.FormEvent<HTMLFormElement>) {

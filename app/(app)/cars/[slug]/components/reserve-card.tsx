@@ -50,9 +50,6 @@ export function ReserveCard({ car }: ReserveCardProps) {
       setDate(undefined) // No valid dates provided, reset date
     }
 
-    return () => {
-      setDate(undefined)
-    }
   }, [searchParams])
 
   const handleClick = () => {

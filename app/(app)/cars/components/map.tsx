@@ -22,13 +22,13 @@ export default function Map() {
     const map = useMap()
     const { toast } = useToast()
 
+    const latStr = searchParams.get(SearchParams.LAT)
+    const lngStr = searchParams.get(SearchParams.LNG)
+
     useEffect(() => {
-      if (
-        searchParams.has(SearchParams.LAT) &&
-        searchParams.has(SearchParams.LNG)
-      ) {
-        const lat = Number(searchParams.get(SearchParams.LAT))
-        const lng = Number(searchParams.get(SearchParams.LNG))
+      if (latStr && lngStr) {
+        const lat = Number(latStr)
+        const lng = Number(lngStr)
 
         if (!isNaN(lat) && !isNaN(lng)) {
           map.setView({ lat, lng }, MAP_LOCATION_ZOOM_LEVEL)
@@ -42,7 +42,7 @@ export default function Map() {
           })
         }
       }
-    }, [map, toast])
+    }, [map, toast, latStr, lngStr])
 
     return null
   }

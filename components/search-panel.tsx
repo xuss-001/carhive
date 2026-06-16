@@ -27,7 +27,7 @@ import { SearchIcon } from "@/components/icons/search"
 import { SelectorIcon } from "@/components/icons/selector"
 
 import { cn, constructUrlWithParams } from "../lib/utils"
-import { formatDateForUrl, parseDateFromUrl } from "../lib/dates"
+import { parseDateFromUrl, setDateParams } from "../lib/dates"
 
 export function SearchPanel({ locations }: { locations: SelectLocation[] }) {
   const { push } = useRouter()
@@ -86,19 +86,7 @@ export function SearchPanel({ locations }: { locations: SelectLocation[] }) {
       newParams.delete(SearchParams.LNG)
     }
 
-    const checkinUrlString = checkInDate ? formatDateForUrl(checkInDate) : undefined
-    if (checkinUrlString) {
-      newParams.set(SearchParams.CHECKIN, checkinUrlString)
-    } else {
-      newParams.delete(SearchParams.CHECKIN)
-    }
-
-    const checkoutUrlString = checkOutDate ? formatDateForUrl(checkOutDate) : undefined
-    if (checkoutUrlString) {
-      newParams.set(SearchParams.CHECKOUT, checkoutUrlString)
-    } else {
-      newParams.delete(SearchParams.CHECKOUT)
-    }
+    setDateParams(newParams, checkInDate, checkOutDate)
 
     push(constructUrlWithParams("/cars", newParams))
   }

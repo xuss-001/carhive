@@ -1,4 +1,5 @@
 import { format, parse } from "date-fns"
+import { SearchParams } from "@/lib/types"
 
 const DATE_FORMAT_URL = "yyyy-MM-dd"
 
@@ -35,6 +36,32 @@ export function parseDateFromUrl(dateString: string): Date {
     )
   }
   return parsed
+}
+
+/**
+ * Sets or removes check-in and check-out date parameters in a URLSearchParams object.
+ * Uses formatDateForUrl internally to ensure consistent date formatting.
+ * If a date is undefined, the corresponding parameter is deleted.
+ * @param params - The URLSearchParams object to modify.
+ * @param checkInDate - The check-in date, or undefined to remove the parameter.
+ * @param checkOutDate - The check-out date, or undefined to remove the parameter.
+ */
+export function setDateParams(
+  params: URLSearchParams,
+  checkInDate: Date | undefined,
+  checkOutDate: Date | undefined
+): void {
+  if (checkInDate) {
+    params.set(SearchParams.CHECKIN, formatDateForUrl(checkInDate))
+  } else {
+    params.delete(SearchParams.CHECKIN)
+  }
+
+  if (checkOutDate) {
+    params.set(SearchParams.CHECKOUT, formatDateForUrl(checkOutDate))
+  } else {
+    params.delete(SearchParams.CHECKOUT)
+  }
 }
 
 /**

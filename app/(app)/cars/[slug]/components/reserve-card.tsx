@@ -8,7 +8,7 @@ import { DateRange } from "react-day-picker"
 
 import { SearchParams } from "@/lib/types"
 import { cn, constructUrlWithParams, formatAmountForDisplay } from "@/lib/utils"
-import { formatDateForUrl, parseDateFromUrl } from "@/lib/dates"
+import { parseDateFromUrl, setDateParams } from "@/lib/dates"
 import { Button } from "@/components/ui/button"
 import { Calendar } from "@/components/ui/calendar"
 import {
@@ -55,12 +55,7 @@ export function ReserveCard({ car }: ReserveCardProps) {
   const handleClick = () => {
     const newParams = new URLSearchParams(searchParams.toString())
 
-    if (date?.from) {
-      newParams.set(SearchParams.CHECKIN, formatDateForUrl(date.from))
-    }
-    if (date?.to) {
-      newParams.set(SearchParams.CHECKOUT, formatDateForUrl(date.to))
-    }
+    setDateParams(newParams, date?.from, date?.to)
 
     push(constructUrlWithParams(`/reservation/cars/${car.slug}`, newParams))
   }

@@ -1,3 +1,42 @@
+import { format, parse } from "date-fns"
+
+const DATE_FORMAT_URL = "yyyy-MM-dd"
+
+/**
+ * Serializes a Date object to a plain date string "yyyy-MM-dd" (local date)
+ * for use in URL query parameters. This avoids timezone offset issues
+ * caused by toISOString() which converts to UTC.
+ * @param date - The Date object to serialize.
+ * @returns A date string in the format "yyyy-MM-dd".
+ */
+export function formatDateForUrl(date: Date): string {
+  return format(date, DATE_FORMAT_URL)
+}
+
+/**
+ * Parses a plain date string "yyyy-MM-dd" (from URL query parameters)
+ * back to a Date object at local midnight. Uses the same format as
+ * formatDateForUrl to ensure bidirectional consistency.
+ * Also supports legacy ISO strings for backward compatibility.
+ * @param dateString - The date string in "yyyy-MM-dd" format (or legacy ISO).
+ * @returns A Date object representing the local date at midnight.
+ */
+export function parseDateFromUrl(dateString: string): Date {
+  const parsed = parse(dateString, DATE_FORMAT_URL, new Date())
+  if (!isNaN(parsed.getTime())) {
+    return parsed
+  }
+  const fallback = new Date(dateString)
+  if (!isNaN(fallback.getTime())) {
+    return new Date(
+      fallback.getFullYear(),
+      fallback.getMonth(),
+      fallback.getDate()
+    )
+  }
+  return parsed
+}
+
 /**
  * Formats a date string into a readable format: "Mon DD"
  * @param dateString - The ISO date string to format.

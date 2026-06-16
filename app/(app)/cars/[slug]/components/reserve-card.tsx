@@ -3,11 +3,12 @@
 import { useEffect, useState } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
 import { SelectCar } from "@/db/schema"
-import { addDays, differenceInDays, format, isBefore, parseISO } from "date-fns"
+import { addDays, differenceInDays, format, isBefore } from "date-fns"
 import { DateRange } from "react-day-picker"
 
 import { SearchParams } from "@/lib/types"
 import { cn, constructUrlWithParams, formatAmountForDisplay } from "@/lib/utils"
+import { formatDateForUrl, parseDateFromUrl } from "@/lib/dates"
 import { Button } from "@/components/ui/button"
 import { Calendar } from "@/components/ui/calendar"
 import {
@@ -29,8 +30,8 @@ export function ReserveCard({ car }: ReserveCardProps) {
     const checkinParam = searchParams.get(SearchParams.CHECKIN)
     const checkoutParam = searchParams.get(SearchParams.CHECKOUT)
 
-    const checkinDate = checkinParam ? parseISO(checkinParam) : undefined
-    const checkoutDate = checkoutParam ? parseISO(checkoutParam) : undefined
+    const checkinDate = checkinParam ? parseDateFromUrl(checkinParam) : undefined
+    const checkoutDate = checkoutParam ? parseDateFromUrl(checkoutParam) : undefined
 
     if (checkinDate && checkoutDate) {
       // Ensure check-in date is before the check-out date
@@ -58,10 +59,10 @@ export function ReserveCard({ car }: ReserveCardProps) {
     const newParams = new URLSearchParams(searchParams.toString())
 
     if (date?.from) {
-      newParams.set(SearchParams.CHECKIN, date?.from.toISOString())
+      newParams.set(SearchParams.CHECKIN, formatDateForUrl(date.from))
     }
     if (date?.to) {
-      newParams.set(SearchParams.CHECKOUT, date?.to.toISOString())
+      newParams.set(SearchParams.CHECKOUT, formatDateForUrl(date.to))
     }
 
     push(constructUrlWithParams(`/reservation/cars/${car.slug}`, newParams))

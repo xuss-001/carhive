@@ -4,6 +4,7 @@ import { SignedIn, SignedOut } from "@clerk/nextjs"
 import { differenceInDays, isValid } from "date-fns"
 
 import { SearchParams } from "@/lib/types"
+import { parseDateFromUrl } from "@/lib/dates"
 import { Separator } from "@/components/ui/separator"
 import { ChevronLeftIcon } from "@/components/icons/chevron-left"
 import { LogoLink } from "@/components/logoLink"
@@ -40,12 +41,12 @@ export default async function CarReservationPage({
   }
 
   // Validate date fields
-  if (!isValid(new Date(checkin)) || !isValid(new Date(checkout))) {
+  const checkinDate = parseDateFromUrl(checkin)
+  const checkoutDate = parseDateFromUrl(checkout)
+
+  if (!isValid(checkinDate) || !isValid(checkoutDate)) {
     throw new Error("Invalid dates")
   }
-
-  const checkinDate = new Date(checkin)
-  const checkoutDate = new Date(checkout)
 
   const days = differenceInDays(checkoutDate, checkinDate)
 

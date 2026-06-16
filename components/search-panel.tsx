@@ -27,6 +27,7 @@ import { SearchIcon } from "@/components/icons/search"
 import { SelectorIcon } from "@/components/icons/selector"
 
 import { cn, constructUrlWithParams } from "../lib/utils"
+import { formatDateForUrl, parseDateFromUrl } from "../lib/dates"
 
 export function SearchPanel({ locations }: { locations: SelectLocation[] }) {
   const { push } = useRouter()
@@ -45,8 +46,8 @@ export function SearchPanel({ locations }: { locations: SelectLocation[] }) {
 
     if (locationParam) setLocation(locationParam)
 
-    const checkInDate = checkinParam ? new Date(checkinParam) : undefined
-    const checkOutDate = checkoutParam ? new Date(checkoutParam) : undefined
+    const checkInDate = checkinParam ? parseDateFromUrl(checkinParam) : undefined
+    const checkOutDate = checkoutParam ? parseDateFromUrl(checkoutParam) : undefined
 
     if (checkInDate && checkOutDate) {
       // Only set the dates if the check-in date is before the check-out date
@@ -90,12 +91,12 @@ export function SearchPanel({ locations }: { locations: SelectLocation[] }) {
       }
     }
 
-    const checkinISOString = checkInDate?.toISOString()
-    if (checkinISOString) newParams.set(SearchParams.CHECKIN, checkinISOString)
+    const checkinUrlString = checkInDate ? formatDateForUrl(checkInDate) : undefined
+    if (checkinUrlString) newParams.set(SearchParams.CHECKIN, checkinUrlString)
 
-    const checkoutISOString = checkOutDate?.toISOString()
-    if (checkoutISOString)
-      newParams.set(SearchParams.CHECKOUT, checkoutISOString)
+    const checkoutUrlString = checkOutDate ? formatDateForUrl(checkOutDate) : undefined
+    if (checkoutUrlString)
+      newParams.set(SearchParams.CHECKOUT, checkoutUrlString)
 
     push(constructUrlWithParams("/cars", newParams))
   }

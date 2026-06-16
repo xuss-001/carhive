@@ -72,10 +72,6 @@ export function SearchPanel({ locations }: { locations: SelectLocation[] }) {
 
     const newParams = new URLSearchParams(searchParams.toString())
 
-    newParams.delete(SearchParams.LOCATION)
-    newParams.delete(SearchParams.CHECKIN)
-    newParams.delete(SearchParams.CHECKOUT)
-
     if (location) {
       newParams.set(SearchParams.LOCATION, location)
 
@@ -84,14 +80,25 @@ export function SearchPanel({ locations }: { locations: SelectLocation[] }) {
         newParams.set(SearchParams.LAT, currentLocation.latitude.toString())
         newParams.set(SearchParams.LNG, currentLocation.longitude.toString())
       }
+    } else {
+      newParams.delete(SearchParams.LOCATION)
+      newParams.delete(SearchParams.LAT)
+      newParams.delete(SearchParams.LNG)
     }
 
     const checkinUrlString = checkInDate ? formatDateForUrl(checkInDate) : undefined
-    if (checkinUrlString) newParams.set(SearchParams.CHECKIN, checkinUrlString)
+    if (checkinUrlString) {
+      newParams.set(SearchParams.CHECKIN, checkinUrlString)
+    } else {
+      newParams.delete(SearchParams.CHECKIN)
+    }
 
     const checkoutUrlString = checkOutDate ? formatDateForUrl(checkOutDate) : undefined
-    if (checkoutUrlString)
+    if (checkoutUrlString) {
       newParams.set(SearchParams.CHECKOUT, checkoutUrlString)
+    } else {
+      newParams.delete(SearchParams.CHECKOUT)
+    }
 
     push(constructUrlWithParams("/cars", newParams))
   }
